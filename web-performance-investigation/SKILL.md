@@ -1,11 +1,11 @@
 ---
 name: web-performance-investigation
-description: Investigate web and UI performance regressions, startup sequencing, readiness delays, Web Vitals tradeoffs, and lazy-loading, preload, prefetch, or initialization decisions. Use when an agent must establish a measured critical path, compare matched control and treatment runs, or recommend an evidence-based performance change. Do not use for ordinary feature work without a performance question.
+description: Audit web performance experiments and choose a first optimization from traces. Use for matched control and treatment runs, startup and readiness critical paths, Web Vitals tradeoffs, or lazy-loading decisions. Distinguishes causal evidence from release or smoke comparisons. Not a tool-specific guide to capturing traces.
 ---
 
 # Web Performance Investigation
 
-Treat performance as a provenance, causality and scheduling problem. A faster custom readiness event is not automatically a faster paint, and earlier work is not automatically useful work.
+Use this workflow to plan a controlled comparison or interpret existing runtime evidence. Collect missing traces with the project's approved profiler. A faster custom readiness event is not automatically a faster paint, and earlier work is not automatically useful work.
 
 ## Inputs and boundaries
 
@@ -24,13 +24,18 @@ Stop and request a decision when the readiness contract, acceptable visual trade
 
 ## Workflow
 
-### 1. Freeze provenance and the comparison design
+### 1. Verify provenance before scoring
 
-For every run record source revision, built artifact identity, build mode, configuration and experiment state, route/test page, render/navigation mode, browser/runtime, device profile, cache state, network conditions, timestamp and candidate identity.
+Preflight each arm before the measured batch and recheck provenance for each run. Record:
 
-Prefer same-build, matched control/treatment runs that differ only in the intended switch. If bundles, routes, configuration, test pages or device conditions differ, label the comparison unmatched and do not claim causality. Use an existing default-off configuration or experiment mechanism when one exists. Do not create another flag without a concrete need.
+- Requested route and content versus the final route and observed page or component markers after redirects or navigation. Check for fallback or alternate content, not just a successful response.
+- Source revision, build mode, expected build identity and exact served artifact digest or entry-file hashes. Verify the served identity against the intended build, not a build label.
+- Requested versus effective configuration and experiment flags, including composite children. Use runtime evidence to confirm the intended code/config path actually ran.
+- Render/navigation mode, browser/runtime, device profile, cache state, network conditions, timestamp and candidate identity.
 
-Define clean OFF/control, ON/treatment and ineligible paths. Ineligible behavior must remain equivalent to control unless the product contract says otherwise.
+Prefer a same-build toggle with only the intended switch changed. For a build-changing candidate, record the exact merge-base SHA with the target: build that revision as control and the same base plus only the candidate patch as treatment. Verify the source diff and match build and run conditions. Comparisons across unrelated revisions or releases are descriptive release or smoke evidence, not candidate attribution.
+
+Mark mismatched or unverified runs and comparisons unscored for candidate attribution. Retain the raw outcomes and record the reason. Define clean OFF/control, ON/treatment and ineligible paths using an existing default-off mechanism when possible. Ineligible behavior must remain equivalent to control unless the product contract says otherwise. Do not create another flag without a concrete need.
 
 ### 2. Preserve run-level evidence
 
@@ -38,7 +43,7 @@ Keep every raw run, including warmups, failures, retries and outliers. Never ove
 
 Store run rows separately from summary, notes and footer rows. Give each run a stable candidate identity and retain links to its trace/log artifacts. Report medians and distributions such as range, percentiles or confidence intervals when the sample supports them; do not rely only on aggregate deltas.
 
-Explain exclusion rules before applying them. An error is an outcome to analyze, not a value to coerce into a successful-looking metric.
+Explain exclusion rules before applying them. Report failures, retries and missing readiness alongside success-only timing summaries. An error is an outcome to analyze, not a value to coerce into a successful-looking metric.
 
 ### 3. Build one chronological timeline
 
@@ -56,16 +61,13 @@ Distinguish preload, prefetch, dynamic import, download, evaluation, registratio
 
 ### 4. Prove the critical path
 
-For each suspicious operation ask:
+Within each matched cohort, compare a near-median and a representative slow successful trace, from both arms when available. For each endpoint, identify the last required gate and report how often it recurs out of the traces inspected, not the whole population. At the same dependency join, measure slack as the gate's finish time minus the finish time of the next-latest unaffected prerequisite. That gap is how far the gate can advance before the other prerequisite becomes limiting. Tied gates have zero slack if one stays fixed. If no unaffected prerequisite can be verified, leave slack unknown.
 
-- Is readiness or paint directly awaiting it?
-- Is it concurrent but still competing for CPU, network or a shared lock?
-- Is it a consumer fallback that runs only because earlier work was absent?
-- If removed or shifted, which last prerequisite actually moves?
+Follow callers and consumers to distinguish direct awaits from fallback work. Treat overlap as contention only with evidence of shared CPU, network or lock delay, or an isolated shift that moves the gate by relieving that competition. Otherwise label the work as overlapping or unknown, regardless of its duration.
 
-Follow callers and consumers, not only the attractive long bar in a trace. Prefer a small intervention that tests the dependency over a broad rewrite. State separately what is blocking, competing, merely correlated or unknown.
+Rank candidates by gate recurrence, conditional headroom, evidence strength and risk. Test one small intervention at a time: lift an unnecessary wait, advance a correctly keyed necessary request, or reduce measured JS/layout work on the gate. Predict which event should move and what would falsify the prediction. Reuse production request helpers and caches, preserving URL/key construction, options, date/timezone/filter behavior, retry rules, error semantics and deduplication. Do not create a parallel transport or cache.
 
-Reuse production request helpers and caches. Preserve URL/key construction, options, date/timezone/filter behavior, retry rules, error semantics and deduplication. Do not create a parallel transport or cache to make a prototype look earlier.
+For an isolated change, the smaller of removable delay and slack is a conditional ceiling at that join, assuming other prerequisites stay fixed. Downstream scheduling can reduce the endpoint gain. Do not add overlapping gains or weaken the readiness contract to reach an estimate. Re-measure the gate and readiness coverage after each intervention.
 
 ### 5. Reason precisely about scheduling
 
@@ -123,9 +125,9 @@ Keep unrelated regressions and third-party, network or platform blockers separat
 Before recommending a change, confirm:
 
 - Metrics and readiness semantics are explicit.
-- Control/treatment provenance is matched or limitations are prominent.
+- Control/treatment passed preflight, or attribution is unscored with reasons.
 - Raw run rows and outliers remain available.
-- The timeline identifies the last critical prerequisite.
+- Typical and slow traces show the recurring gate and where it stops limiting the endpoint.
 - Request/cache identity and event-loop ordering are verified.
 - LCP identity, layout shifts, long tasks and visible-content tradeoffs were inspected.
 - Authoritative scenario variants include OFF, ON and ineligible paths.
@@ -140,7 +142,7 @@ Reject:
 - Comparing unmatched bundles and calling the delta causal.
 - Reporting only averages or deleting failed/outlier runs.
 - Treating preload, import, evaluation and initialization as interchangeable.
-- Moving work earlier without proving it is the last critical prerequisite.
+- Moving work earlier without showing how it advances a required gate or the target paint.
 - Assuming `requestAnimationFrame(async () => ...)` defers its continuation until after paint.
 - Improving custom readiness while ignoring a later LCP, new CLS or long task.
 - Inventing scenario coverage instead of reading configuration.
@@ -151,9 +153,9 @@ Reject:
 
 ## Output contract
 
-Use [evidence-report-template.md](evidence-report-template.md). The report must include provenance, hypothesis, chronological timeline, critical-path conclusion, per-run metrics, tradeoffs, scenario matrix, ownership options, recommendation, risk/rollback, exact validation plan, and claims/limitations.
+Use [evidence-report-template.md](evidence-report-template.md). The report must include provenance, hypothesis, chronological timeline, critical-path conclusion, per-run metrics, tradeoffs, scenario matrix, ranked interventions and ownership, recommendation, risk/rollback, exact validation plan, and claims/limitations.
 
-Label every material claim by evidence source and coverage. State whether a comparison is matched, what remains unverified, and which observation would falsify the recommendation.
+Label every material claim by evidence source and coverage. State the comparison type, scoring status, what remains unverified, and which observation would falsify the recommendation.
 
 ## Synthetic worked example
 
@@ -165,6 +167,6 @@ The correct conclusion is not that preloading is broadly harmful. This treatment
 
 ## Safety and stop conditions
 
-Stop for unmatched provenance that prevents a causal claim, missing raw runs, an undefined readiness/visual contract, inaccessible required evidence, or a change that alters supported content or failure behavior without approval.
+Stop candidate scoring for unmatched provenance, not raw evidence collection. Stop the investigation for missing raw runs, an undefined readiness/visual contract, inaccessible required evidence, or a change that alters supported content or failure behavior without approval.
 
 Do not expose proprietary source, internal endpoints, customer data, credentials or private traces. Creating an evidence report does not authorize publication. Use `evaluations.json` as behavioral acceptance cases, not as evidence that a particular application or optimization has passed.

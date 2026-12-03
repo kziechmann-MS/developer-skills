@@ -13,19 +13,22 @@ content into the report.
 - Required visible/functional state:
 - Success threshold and unacceptable tradeoffs:
 
-## Provenance
+## Provenance preflight
 
-| Candidate | Source/build artifact | Config/experiment | Route/render mode | Device/runtime | Cache/network | Matched? |
-|---|---|---|---|---|---|---|
-| Control | | | | | | |
-| Treatment | | | | | | |
+- Comparison type: same-build toggle, exact merge base plus candidate, or release/smoke
+- Source revisions (including exact merge base and candidate-only diff if applicable):
+- Build/run conditions (build mode, render/navigation mode, browser/device, cache/network):
+- Candidate scoring status and any mismatch or missing evidence:
 
-State every known mismatch and its effect on causal interpretation.
+| Arm | Requested vs. final route/content | Expected vs. served artifact digest or entry hashes | Requested vs. effective flags (parent and children) | Intended vs. observed code/config path and evidence |
+|---|---|---|---|---|
+| Control | | | | |
+| Treatment | | | | |
 
 ## Hypothesis
 
 - Proposed critical prerequisite:
-- Proposed intervention:
+- Single proposed intervention:
 - Expected timeline change:
 - Falsifying observation:
 
@@ -33,12 +36,13 @@ State every known mismatch and its effect on causal interpretation.
 
 Keep one row per run. Do not mix summary/footer rows into this table.
 
-| Run ID | Candidate | Outcome | Readiness | FCP | LCP + candidate | CLS | TBT/long tasks | INP | Requests/cache | Artifact |
-|---|---|---|---:|---:|---|---:|---|---:|---|---|
-| | | | | | | | | | | |
+| Run ID / time | Candidate | Outcome | Scoring status / reason | Readiness | FCP | LCP + candidate | CLS | TBT/long tasks | INP | Requests/cache | Artifact |
+|---|---|---|---|---:|---:|---|---:|---|---:|---|---|
+| | | | | | | | | | | | |
 
-Summaries: sample count, median, distribution/range and predeclared exclusions.
-List errors, retries and outliers with their candidate identity.
+Count all outcomes, including failures, retries and missing readiness. Retain
+unscored runs with reasons. For matched successful runs report sample count,
+median, distribution/range, outliers and predeclared exclusions by candidate.
 
 ## Chronological timeline
 
@@ -51,12 +55,17 @@ construction, readiness, tasks/microtasks/frames, paints and long tasks.
 
 ## Critical-path conclusion
 
-- Last prerequisite for readiness:
-- Last prerequisite for LCP or target paint:
+Compare typical and slow successful traces within matched cohorts for readiness
+and LCP or the target paint. Use finish times at the same dependency join.
+
+| Endpoint / cohort | Run ID (typical or slow) | Last required gate / finish | Next-latest unaffected prerequisite / finish | Slack |
+|---|---|---|---|---|
+| | | | | |
+
+- Recurring gate(s) and frequency among inspected traces:
 - Awaited work:
-- Concurrent/contending work:
+- Contention evidence versus overlap or unknown:
 - Consumer fallback or duplicate work:
-- Unknowns:
 
 ## Tradeoffs
 
@@ -72,7 +81,7 @@ construction, readiness, tasks/microtasks/frames, paints and long tasks.
 
 ## Scenario matrix
 
-| Scenario/config source | OFF/control | ON/treatment | Ineligible | Coverage/evidence |
+| Scenario/config source | OFF/control | ON/treatment | Ineligible | Coverage / readiness contract evidence |
 |---|---|---|---|---|
 | Initial client render | | | | |
 | Server/prerendered load | | | | |
@@ -82,9 +91,9 @@ construction, readiness, tasks/microtasks/frames, paints and long tasks.
 | Failure/retry | | | | |
 | Rapid/stale navigation | | | | |
 
-## Ownership options
+## Ranked interventions and ownership
 
-| Option | Policy/mechanics owner | Dependency impact | Benefits | Risks |
+| Rank / intervention | Policy/mechanics owner | Dependency impact | Conditional ceiling (slack, removable delay, assumptions) | Risks |
 |---|---|---|---|---|
 | | | | | |
 
@@ -108,7 +117,7 @@ construction, readiness, tasks/microtasks/frames, paints and long tasks.
 
 ## Claims and limitations
 
-For each conclusion, state its source, whether the comparison is matched, its
+For each conclusion, state its source, comparison type, scoring status, its
 coverage label (`executed`, `analogous/partial`, `rubric-only`, `unexecuted`),
 and what remains unverified. Separate unrelated regressions and third-party or
 platform blockers from the recommendation.
