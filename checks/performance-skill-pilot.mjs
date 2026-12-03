@@ -20,8 +20,9 @@ await mkdir(output);
 await mkdir(cwd);
 
 const env = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
-  !/^(COPILOT_|GIT_|OTEL_)/i.test(name) || /^(COPILOT_GITHUB_TOKEN|GIT_SSL_CAINFO)$/i.test(name)));
+  !/^(COPILOT_|GIT_|OTEL_)/i.test(name) || /^(COPILOT_CLI_DIST_DIR|COPILOT_GITHUB_TOKEN|GIT_SSL_CAINFO)$/i.test(name)));
 Object.assign(env, {
+  COPILOT_AUTO_UPDATE: 'false',
   COPILOT_HOME: join(output, 'copilot-home'),
   COPILOT_PLUGIN_DIR_ONLY: 'true',
   USE_TGREP: 'false',
@@ -50,12 +51,15 @@ function run(prompt) {
   }
   const start = events.find(event => event.type === 'session.start')?.data;
   const submitted = events.filter(event => event.type === 'user.message');
-  const call = events.filter(event => event.type === 'model.call_finished');
+  const calls = events.filter(event => event.type === 'model.call_start');
+  const results = events.filter(event => event.type === 'model.call_final_result');
   const messages = events.filter(event => event.type === 'assistant.message').map(event => event.data);
   if (!events.some(event => event.type === 'result' && event.exitCode === 0) ||
       start?.selectedModel !== model || start.reasoningEffort !== effort ||
       submitted.length !== 1 || submitted[0].data.content !== prompt ||
-      call.length !== 1 || call[0].data.model !== model || messages.length !== 1 ||
+      calls.length !== 1 || calls[0].data.model !== model ||
+      results.length !== 1 || results[0].data.model !== model || results[0].data.isByok !== false ||
+      messages.length !== 1 ||
       !messages[0].content?.trim() || messages[0].toolRequests?.length ||
       events.some(event => event.type.startsWith('tool.execution_'))) {
     return { error: 'Expected the original prompt, one successful pinned-model response, and no tool calls.' };
