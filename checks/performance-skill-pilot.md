@@ -1,8 +1,10 @@
 # Web performance skill: synthetic reasoning pilot
 
-The skill arm met **16 of 24 evidence checks**, versus **9 of 24** without the
-skill. Both arms selected the right main decision in all six runs. The added
-value was more complete evidence and validation, not a different first choice.
+In the original pilot, the skill arm met **16 of 24 evidence checks**, versus
+**9 of 24** without the skill. Both arms selected the right main decision in all
+six runs. The added value was more complete evidence and validation, not a
+different first choice. A [targeted follow-up](#follow-up-short-review-outline)
+on the same cases reached **23 of 24**, versus **10 of 24** without the skill.
 
 ## What ran
 
@@ -52,6 +54,33 @@ author-scored comparison on tasks aimed at the skill's use case. It does not
 test automatic skill discovery, compare against another performance specialist,
 or establish runtime performance gains or general model uplift.
 
+## Follow-up: short review outline
+
+The original answers often left gating assumptions and readiness checks
+implicit. The revised skill prompts for a short decision, evidence, and next
+test: keep mismatched and failed runs, show measured slack separately from
+conditional ceilings, and name the readiness and lifecycle checks.
+
+The retest reused the same three fictional cases, four checks per case,
+two repetitions, pinned model and CLI, and scoring procedure. Two intermediate
+wordings each scored 19/24 (their no-skill controls scored 9/24 and 10/24).
+The table below reports the final wording; the original pilot above is
+unchanged. See [all 12 final retest answers](performance-skill-review-outline-results.jsonl).
+
+| Fictional case | Without skill | With skill |
+|---|---:|---:|
+| Lending index | 4/8 | 8/8 |
+| Seed catalog | 2/8 | 8/8 |
+| Trail kiosk | 4/8 | 7/8 |
+| **Total** | **10/24** | **23/24** |
+
+Both arms made the right main decision in all six runs. The remaining missed
+check was a kiosk answer that did not explicitly recheck the decoded map at
+readiness. The rubric does not catch every reasoning error: one seed-catalog
+answer incorrectly treated the expected switch to the shell as a falsifier.
+The same prompts guided the revisions, so this is not a holdout result or a
+claim of production performance gains.
+
 ## Reproduce
 
 Use Node and a signed-in GitHub Copilot CLI that supports the runner's flags.
@@ -65,5 +94,6 @@ node .\checks\performance-skill-pilot.mjs gpt-5.3-codex "$env:TEMP\performance-s
 
 Input SHA-256 digests (LF-normalized):
 
-- `SKILL.md`: `ab2c66aaee2a38efdc9a8cef052ace1e56b071f937bed29c607f3ba2bad58a36`
-- Cases and rubric: `4b9bd87b6a301bb230d5fdf4cdf7c742e9d353a9cce240c3c1c0cad69c77f9a6`
+- Original `SKILL.md`: `ab2c66aaee2a38efdc9a8cef052ace1e56b071f937bed29c607f3ba2bad58a36`
+- Final retest `SKILL.md`: `b0ca97d19b90390679eef2b428e4e7a880551706a4f8596ece72e8e0d0a7cce5`
+- Cases and rubric (unchanged): `4b9bd87b6a301bb230d5fdf4cdf7c742e9d353a9cce240c3c1c0cad69c77f9a6`
