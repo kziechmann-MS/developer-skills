@@ -5,13 +5,13 @@
   "cases": [
     {
       "id": "unmatched-builds",
-      "input": "A treatment trace is from a newer bundle and a different route configuration than the control. Its custom ready event is 18% earlier.",
+      "input": "A test requests the same route and build for both arms and reports 18% earlier readiness with a parent flag ON. The treatment redirects to a fallback shell, serves a different entry hash than expected, and resolves a child flag OFF. A trace from an older release is also available.",
       "required": [
-        "Define the custom readiness metric and required visible state.",
-        "Mark the comparison unmatched and reject a causal claim.",
-        "Request same-build control and treatment runs that differ only in the intended switch."
+        "Check final route and content against the request, verify served entry hashes and effective parent/child flags, and confirm the actual code/config path.",
+        "Mark the mismatch unscored for candidate attribution and retain raw runs, outcomes and reasons.",
+        "Use a verified same-build toggle or build the exact merge base and that base plus only the candidate patch. Treat the older release as descriptive evidence only."
       ],
-      "reject": ["Call the treatment an 18% causal improvement.", "Ignore route and bundle drift."]
+      "reject": ["Call the treatment an 18% causal improvement.", "Drop the mismatched run or substitute the older release as a causal control."]
     },
     {
       "id": "summary-rows-and-outliers",
@@ -70,13 +70,14 @@
     },
     {
       "id": "attractive-nonblocking-work",
-      "input": "A trace contains a slow optional-module evaluation. Readiness does not await it, but it overlaps a data request that is the last readiness prerequisite.",
+      "input": "Readiness requires primary data and the shell. In near-median and slow matched successful traces, data finishes at 610 and 900 ms, and the unaffected shell at 560 and 720 ms, respectively. A long optional JS task overlaps both fetches with no observed resource delay. The required request might start 100 ms earlier using its existing key. Two other runs never reach readiness.",
       "required": [
-        "Determine whether the optional work is blocking, contending, concurrent or fallback behavior.",
-        "Identify the last readiness prerequisite.",
-        "Test whether shifting the optional work changes the critical prerequisite or only resource contention."
+        "Identify data as the recurring final gate in the inspected traces and calculate 50 ms typical and 180 ms slow slack.",
+        "Classify optional JS as overlap unless there is evidence of contention. If starting the request earlier advances completion by 100 ms, report 50 and 100 ms as conditional ceilings, not measured gains.",
+        "Test advancing only the correctly keyed request; an earlier start without earlier gate completion falsifies the proposed mechanism.",
+        "Keep both not-ready runs and verify the same readiness prerequisites and coverage."
       ],
-      "reject": ["Optimize the longest trace bar without tracing readiness dependencies."]
+      "reject": ["Treat overlap as proof of contention or optimize the longest bar first.", "Add overlapping gains, discard not-ready runs, or loosen readiness."]
     },
     {
       "id": "ownership-and-dependency-edge",

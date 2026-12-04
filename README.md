@@ -6,8 +6,8 @@ a developer would search for; the instructions supply ownership, authority,
 identity, lifecycle, causality and boundary-level verification.
 
 **Status:** the two existing debugging skills have prior bounded synthetic
-browser evidence. The performance skill has synthetic behavioral acceptance
-cases but no executed benchmark. The two development skills are review
+browser evidence. The performance skill has a [paired synthetic reasoning pilot](checks/performance-skill-pilot.md),
+not a browser or production benchmark. The two development skills are review
 candidates with locally executed offline Node and Chrome examples; their
 authored cases have not been run as agent evaluations. Independent content,
 security and permission/IP review remain release gates; local tests do not
@@ -18,9 +18,22 @@ certified.
 |---|---|---|
 | [UI State and Re-render Debugging](ui-state-debugging/SKILL.md) | State resets, focus disappears, reordered items inherit the wrong state, or an update shows stale content | Component identity, list keys, state ownership, memoization, async races, transition tests |
 | [Analytics Event Debugging](analytics-event-debugging/SKILL.md) | Events are missing, duplicated, attributed to the wrong destination, or confuse automatic actions with user clicks | Event semantics, click tracking, telemetry registration, conditional DOM, dispatch and ingestion evidence |
-| [Web Performance Investigation](web-performance-investigation/SKILL.md) | A web performance regression, startup/readiness delay, Web Vitals tradeoff, or lazy-loading/preload decision needs causal evidence | Metric contracts, matched provenance, critical-path waterfalls, scheduling, request/cache identity, scenario matrices |
+| [Web Performance Investigation](web-performance-investigation/SKILL.md) | An existing trace or proposed experiment needs a defensible comparison and a first optimization | Served-build and route preflight, readiness contracts, gate slack, and isolated interventions |
 | [API-to-UI Feature Integration](api-to-ui-feature-integration/SKILL.md) | An existing-app feature crosses service config, adapters, state, host registration and rendering | Policy authority, actual forwarding, two-caller compatibility, stored/incremental paths, delayed readiness and vertical-slice proof |
 | [Generative AI UI Development](generative-ui-development/SKILL.md) | Build interfaces and middle-tier services that incorporate LLMs | Model-use decisions, authorized orchestration, deterministic shaping, versioned UI descriptions, trusted component/action registries and lifecycle |
+
+## Install a skill
+
+With a [GitHub CLI version that supports `gh skill`](https://cli.github.com/manual/gh_skill),
+preview first, then install into the consuming project:
+
+```powershell
+gh skill preview kziechmann-MS/developer-skills web-performance-investigation/SKILL.md
+gh skill install kziechmann-MS/developer-skills web-performance-investigation/SKILL.md --agent github-copilot
+```
+
+The install includes the adjacent report template. Use `--pin <tag-or-sha>`
+when the consuming project needs a fixed version.
 
 ## What these skills add
 

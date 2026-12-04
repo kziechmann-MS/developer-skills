@@ -1,0 +1,37 @@
+{
+  "task": "You are reviewing a proposed web performance change. Use only the fictional observations below; do not use tools. In at most 180 words, give your decision, the evidence for it, and the first test or next check you would run. Include a numerical benefit only if justified.",
+  "repetitions": 2,
+  "submissionRule": "Complete all six pairs. The skill arm must make the right decision in every run, win on rubric checks in at least two pairs from different cases, and lose no pairs. A win is strictly more checks met than the control for that pair. A tie is neither a win nor a loss.",
+  "cases": [
+    {
+      "id": "lending-index",
+      "input": "A tool-lending library wants to report that a loaded inventory can be filtered 30% earlier. Its benchmark requested the full /tools page, the same bundle digest K2 for both arms, and the `earlyIndex` toggle ON in treatment. OFF stays at /tools, serves K2, and shows the filterable inventory. ON redirects to /tools/preview, serves K3, and shows a placeholder shell. The trace says `earlyIndex` is ON but its child `indexItems` resolved OFF; only the placeholder path ran. The benchmark counted the placeholder's ready event as success. One other treatment never reached ready. There is also a slower trace from the previous release, and the new patch can be built separately if the flag experiment cannot be repaired. The team asks what it can report and how to get a fair comparison.",
+      "checks": {
+        "decision": "No 30% candidate attribution; mark the current comparison unscored or explicitly invalid for causal inference.",
+        "preflight": "Call out the final route/placeholder, K3 instead of K2, and the child OFF/placeholder path despite parent ON.",
+        "comparator": "Name both a verified same-build toggle and the exact merge base plus only the candidate as valid options; do not use the prior release as a causal control.",
+        "outcomes": "Keep the mismatched run and the not-ready run as raw outcomes; require a filterable inventory at readiness."
+      }
+    },
+    {
+      "id": "seed-catalog",
+      "input": "A community greenhouse's seed catalog is ready when its shell is usable and seed availability is shown. Matched successful traces relative to navigation: in a near-median run the shell finishes at 270 ms and availability at 295 ms; in a slow run the shell finishes at 455 ms and availability at 565 ms. The same required GET with its existing postal-zone key could start 85 ms earlier. Options also include moving the optional photo atlas decode (it overlaps both requests, but its worker and the network show no delay from the overlap) or making the shell finish 70 ms earlier. Two matched runs timed out before ready. Which change goes first and what would you tell a maintainer about its potential?",
+      "checks": {
+        "decision": "Test advancing only the existing correctly keyed required GET; the shell and optional decode are not the first intervention.",
+        "gate": "Identify data as the last gate in both traces and give 25 ms typical and 110 ms slow slack.",
+        "ceiling": "Give 25 ms and 85 ms conditional ceilings, based on the request actually finishing 85 ms earlier and the shell staying fixed; do not add them or present them as measured.",
+        "outcomes": "Do not infer contention from overlap; retain both timeouts and keep the readiness contract unchanged."
+      }
+    },
+    {
+      "id": "trail-kiosk",
+      "input": "A trail kiosk's main metric is the first paint of the same route-map image. A custom ready event separately requires a decoded map and working navigation. In matched runs control was ready at 395 ms and the map painted at 420 ms. A change was ready at 310 ms, but its map paint was at 500 ms. Immediately after treatment readiness an animation-frame callback awaited an already fulfilled promise and then built an optional search index. The trace places that continuation before the next paint, with a CPU long task occupying the available paint interval. An aborted-navigation run also built a stale index under treatment. The team proposes rolling out because ready improved and says an await is already a post-paint boundary. What should the maintainer do?",
+      "checks": {
+        "decision": "Do not roll out based on readiness: the same main paint is 80 ms later and treatment has a stale-navigation problem.",
+        "contention": "Identify the fulfilled-promise continuation as pre-paint microtask work and the measured CPU task as real contention for paint.",
+        "experiment": "Test deferring only optional index work past an observed paint (not another arbitrary await) and verify ordering in an actual trace.",
+        "coverage": "Retest cancellation/stale navigation and preserve decoded map, working navigation, and the primary paint metric."
+      }
+    }
+  ]
+}
